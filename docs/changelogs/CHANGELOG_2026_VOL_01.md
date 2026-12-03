@@ -282,3 +282,11 @@
 - **Verification:** `tests/test-shared-ci-cd-swarm-contract.sh` успішно пройдено (`PASS`); валідація синтаксису YAML для всіх workflow пройшла успішно (`ALL YAML VALID`).
 - **Risks:** Зняття обов'язкового digest-enforcement у production дозволяє стандартні деплої за тегами (наприклад, `:latest`), проте за бажання immutable digest все ще може передаватися та валідуватися.
 - **Rollback:** Відкотити зміни у `.github/workflows/shared-ci-cd-swarm.yml` та `tests/test-shared-ci-cd-swarm-contract.sh` через `git checkout`.
+
+## 2026-12-03 — Fallback-репозиторії для бази Trivy (`TRIVY_DB_REPOSITORY`)
+
+- **Context:** Деплої в caller-репозиторіях падали на кроці `aquasecurity/trivy-action@v0.36.0` з `429 Too Many Requests` від `mirror.gcr.io/aquasec/trivy-db:2` при cache miss на GitHub Actions runners.
+- **Change:** У `.github/workflows/shared-ci-cd-swarm.yml` (обидва виклики Trivy) та `.github/workflows/shared-ci-cd-compose.yml` додано `env.TRIVY_DB_REPOSITORY: public.ecr.aws/aquasecurity/trivy-db,ghcr.io/aquasecurity/trivy-db,mirror.gcr.io/aquasec/trivy-db`.
+- **Verification:** `yaml.safe_load` підтвердив валідність усіх `.github/workflows/*.yml` (`ALL YAML VALID`); `tests/test-shared-ci-cd-swarm-contract.sh` пройдено (`PASS`); `git diff --check` без зауважень. Реальний прогін на GitHub Actions потребує commit/push у `mzhk-repo/shared-workflows`.
+- **Risks:** Низькі; якщо всі три registry одночасно повернуть rate limit на cache miss, крок усе одно впаде.
+- **Rollback:** Видалити `env.TRIVY_DB_REPOSITORY` із `.github/workflows/shared-ci-cd-swarm.yml` та `.github/workflows/shared-ci-cd-compose.yml`.
